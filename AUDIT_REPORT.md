@@ -276,3 +276,21 @@ El **CVD** debe construirse desde cero y requiere trades con lado agresor; las v
 | Tests rotos | Archivados en `legacy/tests`; suite nueva en `tests/` |
 
 El código anterior está en `legacy/` sin cambios de lógica, movido con `git mv`. El motivo de cada módulo está en `ABLATION_REPORT.md`.
+
+## Seguimiento: Fases 2 a 6 (25-dic-2026)
+
+| Fase | Entregado | Desviaciones respecto al plan |
+|---|---|---|
+| 2 | `src/ai_auditor`: salida estructurada, límite de gasto diario, modo degradado | Desactivado por defecto (`AI_MAX_DAILY_USD=0`). Sin llamadas reales de prueba |
+| 3 | `context_service.py`, `risk_governor.py` | `nearest_fvg_distance_bps` admite `None` cuando no hay FVG |
+| 4 | `src/connectors`, episodios, scoring, estados y lote | Se aplica Wilson 0,52 (matriz 5.1), no 0,55. Agrupación opcional de cuentas (4B) sin implementar |
+| 5 | `watch_worker.py`, canales de alerta | El WebSocket público no identifica cuentas: se sondea la API cada 15 s |
+| 6 | Walk-forward, API, WebSocket, panel y despliegue | Resultados en `audit/phase6/WALK_FORWARD_REPORT.md` |
+
+Decisiones sobre el frontend: los controles de encendido, calibración y backtest llamaban a rutas
+que no existían en el backend. Están en `legacy/frontend/`; se conserva el sistema visual.
+
+Límites conocidos del venue:
+
+- El histórico de precios pierde detalle: pasados unos 30 días solo quedan puntos cada 3 horas.
+- No hay libros históricos ni filtro por fecha en las operaciones de un mercado.
