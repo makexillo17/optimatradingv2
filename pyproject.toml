@@ -30,7 +30,7 @@ default-groups = ["dev"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = ["legacy", "venv", "frontend"]
+extend-exclude = ["legacy", "venv", "frontend", "*.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "ASYNC", "SIM", "RUF", "DTZ", "S"]

@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -27,6 +27,37 @@ class Settings(BaseSettings):
     http_connect_timeout: float = Field(default=5.0, gt=0)
     http_read_timeout: float = Field(default=15.0, gt=0)
     http_max_attempts: int = Field(default=5, ge=1, le=5)
+
+    ai_provider: Literal["anthropic"] = "anthropic"
+    anthropic_api_key: SecretStr | None = None
+    ai_model_fast: str | None = None
+    ai_model_reasoning: str | None = None
+    ai_max_daily_usd: float = Field(default=0.0, ge=0)
+    ai_timeout_seconds: float = Field(default=15.0, gt=0)
+    ai_min_notional_usd: float = Field(default=5_000.0, ge=0)
+    ai_reasoning_fallback: bool = True
+    # Tarifas del proveedor, para estimar el gasto. Obligatorias junto a cada modelo.
+    ai_fast_input_usd_per_mtok: float = Field(default=0.0, ge=0)
+    ai_fast_output_usd_per_mtok: float = Field(default=0.0, ge=0)
+    ai_reasoning_input_usd_per_mtok: float = Field(default=0.0, ge=0)
+    ai_reasoning_output_usd_per_mtok: float = Field(default=0.0, ge=0)
+
+    @model_validator(mode="after")
+    def _models_need_prices(self) -> Self:
+        """Sin tarifas el gasto estimado sería cero y el límite diario no actuaría."""
+        for model, prices in (
+            (
+                self.ai_model_fast,
+                (self.ai_fast_input_usd_per_mtok, self.ai_fast_output_usd_per_mtok),
+            ),
+            (
+                self.ai_model_reasoning,
+                (self.ai_reasoning_input_usd_per_mtok, self.ai_reasoning_output_usd_per_mtok),
+            ),
+        ):
+            if model and not all(prices):
+                raise ValueError("cada AI_MODEL_* necesita sus tarifas *_USD_PER_MTOK")
+        return self
 
     @field_validator("cors_origins", mode="before")
     @classmethod
