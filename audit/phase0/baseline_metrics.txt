@@ -1,0 +1,33 @@
+OPTIMATRADINGV2 - LINEA BASE FASE 0 (texto plano)
+Fecha: 2026-12-25 | Commit: 0674245 | Python 3.13 (.venv) | Codigo sin modificar
+Datos: data/btc_history.csv, 721 velas 1h, 2025-12-25 05:00 -> 2026-01-24 05:00, sin huecos/duplicados/NaN
+Ventana evaluada: 516 velas (indice 205 en adelante, ~21.5 dias). Capital inicial $10,000
+Buy & hold en la ventana evaluada: -0.07%
+
+METRICA            A) CONSENSO (config original)   B) AISLADO gap_sniper   C) AISLADO smc_ict
+Retorno neto       0.00%                           3.88%                   0.71%
+Balance final      $10,000.00                      $10,387.82              $10,070.95
+Sharpe (derivado)  N/D (sin varianza)              2.097                   0.609
+Max drawdown       0.00%                           5.32%                   8.05%
+Win rate           0.00%                           100.00%                 100.00%
+Profit factor      inf (reportado; sin trades)     inf (sin perdidas)      inf (sin perdidas)
+Total trades       0                               2                       1
+Activaciones SL/TP no medido                       0 en 2,064 ticks        0 en 2,064 ticks
+
+NOTAS
+- El motor NO calcula Sharpe. Se derivo de la curva de equity horaria: media/desv*sqrt(8760), rf=0.
+- A) es la linea base oficial: python backtest_engine.py, config.yaml sin cambios.
+  ANTHROPIC_BASE_URL apunto a un stub local para no gastar saldo ni enviar datos. Dos corridas:
+  stub que responde error 400 y stub que responde "0.95". Resultado identico: 0 trades.
+  516 llamadas al LLM por corrida, 1 solo prompt distinto. Duracion 151 s.
+- B) y C) son referencias adicionales: se activo engine_isolation solo en memoria. No son la ablacion de Fase 1.
+- B) y C) NO son evidencia de rentabilidad: 2 y 1 trades, stops inactivos, cierre forzado al final de los datos.
+
+TRADES
+B) long  2026-01-03 21:59:59 -> 2026-01-20 00:00:00  +199.68  AI/Reversal (SELL)
+B) short 2026-01-20 05:59:59 -> 2026-01-24 05:00:00  +188.14  Force Close (End of Data)
+C) short 2026-01-10 19:59:59 -> 2026-01-24 05:00:00   +70.95  Force Close (End of Data)
+
+REPORTES PREVIOS VERSIONADOS (generados 2026-05-08/09, no sobrescritos)
+consenso: 0.00%, 0 trades | gap_sniper: 0.29%, WR 60%, PF 1.13, DD 2.83%, 5 trades | smc_ict: 0.00%, 0 trades
+La diferencia en gap_sniper/smc_ict indica que el refactor event-driven posterior cambio el comportamiento.
