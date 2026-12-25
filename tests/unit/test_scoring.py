@@ -7,6 +7,7 @@ import pytest
 
 from src.anemona import scoring_engine as se
 from src.anemona.episode_builder import Episode
+from src.connectors.base import PriceSeries
 from tests.fixtures.radar import DAY, HOUR, T0, episode, series
 
 
@@ -84,6 +85,16 @@ def test_timing_z_needs_history_and_ignores_the_future() -> None:
     assert se.episode_timing_z(episode(1), series([0.5] * 5)) is None
     assert se.episode_timing_z(episode(1, markout=None), series([0.5] * 500)) is None
     assert se.timing_zscore([]) == 0
+
+
+def test_reference_returns_use_time_not_index() -> None:
+    hourly = series([0.30 + 0.001 * i for i in range(400)])
+    sparse = PriceSeries(hourly.times_ms[::3], hourly.prices[::3])
+    opened = T0 + 399 * HOUR
+    for prices in (hourly, sparse):
+        returns = se._past_returns(prices, opened, DAY)
+        assert returns == pytest.approx(np.full(len(returns), 0.024))
+    assert len(se._past_returns(sparse, opened, DAY)) > 100
 
 
 def test_flat_market_does_not_explode() -> None:

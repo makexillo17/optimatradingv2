@@ -7,6 +7,7 @@ import httpx
 import pytest
 
 from src.connectors.polymarket import PolymarketAdapter, merge_fills, parse_book, parse_market
+from src.core.clock import now_ms
 from tests.fixtures.radar import DAY, T0, fill
 
 RAW = {
@@ -170,6 +171,20 @@ async def test_price_series_is_requested_in_15_day_windows() -> None:
     assert len(spans) == 3 and max(spans) <= 15 * 86_400
     assert (series.times_ms[1:] > series.times_ms[:-1]).all()
     assert series.at(T0 - 1, DAY) is None
+
+
+async def test_old_history_falls_back_to_the_resolution_the_venue_keeps() -> None:
+    def route(request: httpx.Request) -> Any:
+        coarse = request.url.params["bucket_seconds"] == "10800"
+        rows = [{"timestamp": int(request.url.params["start"]), "price": 0.3}] if coarse else []
+        return {"data": rows, "pagination": {"has_more": False}}
+
+    api = adapter(route)
+    old = now_ms() - 100 * DAY
+    assert len((await api.fetch_market_price_series("yes1", old, old + DAY)).prices) == 1
+    recent = now_ms() - 5 * DAY
+    assert len((await api.fetch_market_price_series("yes1", recent, recent + DAY)).prices) == 0
+    await api.aclose()
 
 
 async def test_stream_survives_failures_and_reloads_addresses() -> None:

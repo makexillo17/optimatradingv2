@@ -35,8 +35,16 @@ VENUE = "polymarket"
 MARKET_WS = "wss://ws-subscriptions-clob.polymarket.com/ws/market"
 PAGE = 1000
 PRICE_SPAN_MS = 15 * DAY_MS  # máximo por petición que admite /v2/prices-history
+HOURLY_HISTORY_MS = 60 * DAY_MS  # antes de esto puede quedar solo una resolución de 3 h
 CONDITION_BATCH = 20
 BOOK_BATCH = 100
+
+
+def _series(points: dict[int, float]) -> PriceSeries:
+    times = sorted(points)
+    return PriceSeries(
+        np.array(times, dtype=np.int64), np.array([points[t] for t in times], dtype=np.float64)
+    )
 
 
 def _json_list(value: Any) -> list[Any]:
@@ -307,36 +315,50 @@ class PolymarketAdapter(BaseVenueAdapter):
     async def fetch_market_price_series(
         self, market_symbol: str, start_ms: int, end_ms: int
     ) -> PriceSeries:
-        """Serie horaria. Cada punto es el precio vigente al inicio de su hora."""
+        """Serie horaria, o cada 3 h en el histórico antiguo.
+
+        Cada punto es el precio vigente en su marca. El venue reduce la resolución con el
+        tiempo y responde vacío, sin error, si se pide más detalle del que conserva.
+        """
+        points: dict[int, float] = {}
+
+        async def part(span: tuple[int, int]) -> None:
+            hourly = await self._price_points(market_symbol, *span, 3600)
+            old = now_ms() - span[0] > HOURLY_HISTORY_MS
+            if old and (not hourly or min(hourly) - span[0] > 3 * HOUR_MS):
+                points.update(await self._price_points(market_symbol, *span, 10_800))
+            points.update(hourly)
+
         spans = [
             (s, min(s + PRICE_SPAN_MS, end_ms)) for s in range(start_ms, end_ms, PRICE_SPAN_MS)
         ]
+        await asyncio.gather(*map(part, spans))
+        return _series(points)
 
-        async def part(span: tuple[int, int]) -> list[dict[str, Any]]:
-            try:
-                return await self._pages(
-                    "/v2/prices-history",
-                    {
-                        "token_id": market_symbol,
-                        "start": span[0] // 1000,
-                        "end": span[1] // 1000,
-                        "bucket_seconds": 3600,
-                    },
-                )
-            except HttpError as exc:
-                if exc.status == 404:
-                    return []
-                raise
+    async def fetch_fine_prices(
+        self, market_symbol: str, start_ms: int, end_ms: int
+    ) -> PriceSeries:
+        """Puntos cada 5 minutos. Vacía si el venue ya no conserva ese detalle."""
+        return _series(await self._price_points(market_symbol, start_ms, end_ms, 300))
 
-        points = {
-            int(p["timestamp"]) * 1000: float(p["price"])
-            for rows in await asyncio.gather(*map(part, spans))
-            for p in rows
-        }
-        times = sorted(points)
-        return PriceSeries(
-            np.array(times, dtype=np.int64), np.array([points[t] for t in times], dtype=np.float64)
-        )
+    async def _price_points(
+        self, market_symbol: str, start_ms: int, end_ms: int, bucket_seconds: int
+    ) -> dict[int, float]:
+        try:
+            rows = await self._pages(
+                "/v2/prices-history",
+                {
+                    "token_id": market_symbol,
+                    "start": start_ms // 1000,
+                    "end": end_ms // 1000,
+                    "bucket_seconds": bucket_seconds,
+                },
+            )
+        except HttpError as exc:
+            if exc.status == 404:
+                return {}
+            raise
+        return {int(p["timestamp"]) * 1000: float(p["price"]) for p in rows}
 
     async def fetch_market_metadata(
         self, condition_ids: Sequence[str]

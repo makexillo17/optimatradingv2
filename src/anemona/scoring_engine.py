@@ -13,6 +13,7 @@ import numpy as np
 from src.anemona.episode_builder import Episode
 from src.connectors.base import PriceSeries
 from src.core.clock import DAY_MS, HOUR_MS
+from src.optima_quant.market_data import Floats
 
 Z95 = 1.96
 PROFIT_FACTOR_CAP = 4.0
@@ -20,6 +21,7 @@ MAX_TOP_TRADE_SHARE = 0.50
 MONTH_MS = 30 * DAY_MS
 TIMING_HORIZONS_MS = (24 * HOUR_MS, 6 * HOUR_MS)
 MIN_REFERENCE_RETURNS = 24
+MAX_REFERENCE_AGE_MS = 3 * HOUR_MS
 # Suelo de medio tick: en un mercado inmóvil, cualquier movimiento daría un z infinito.
 MIN_REFERENCE_SD = 0.005
 MAX_EPISODE_Z = 5.0
@@ -50,20 +52,30 @@ def top_trade_share(pnls: Sequence[float]) -> float:
     return max(gains) / sum(gains) if gains else 1.0
 
 
+def _past_returns(series: PriceSeries, before_ms: int, horizon_ms: int) -> Floats:
+    """Retornos a `horizon_ms` ya completados en `before_ms`. No supone espaciado regular."""
+    known = int(np.searchsorted(series.times_ms, before_ms, side="right"))
+    times, prices = series.times_ms[:known], series.prices[:known]
+    if known < 2:
+        return np.array([], dtype=np.float64)
+    starts = times[times + horizon_ms <= times[-1]]
+    ends = np.searchsorted(times, starts + horizon_ms, side="right") - 1
+    fresh = starts + horizon_ms - times[ends] < MAX_REFERENCE_AGE_MS
+    result: Floats = prices[ends[fresh]] - prices[: len(starts)][fresh]
+    return result
+
+
 def episode_timing_z(episode: Episode, series: PriceSeries) -> float | None:
     """Movimiento posterior a la entrada frente a los que tuvo el mercado antes de ella.
 
-    Se mide en puntos de probabilidad con la serie horaria. La referencia solo usa retornos
+    Se mide en puntos de probabilidad. La referencia solo usa retornos
     completados antes de la apertura.
     """
     for horizon in TIMING_HORIZONS_MS:
         markout = episode.markouts.get("24h" if horizon == TIMING_HORIZONS_MS[0] else "6h")
         if markout is None:
             continue
-        steps = horizon // HOUR_MS
-        known = int(np.searchsorted(series.times_ms, episode.opened_at_ms, side="right"))
-        past = series.prices[:known]
-        returns = past[steps:] - past[:-steps]
+        returns = _past_returns(series, episode.opened_at_ms, horizon)
         if len(returns) < MIN_REFERENCE_RETURNS:
             continue
         spread = max(float(returns.std(ddof=1)), MIN_REFERENCE_SD)
