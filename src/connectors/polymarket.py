@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from collections.abc import AsyncIterator, Callable, Collection, Iterable, Sequence
+from collections.abc import AsyncGenerator, Callable, Collection, Iterable, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -27,6 +27,7 @@ from src.core.logging import log_event
 from src.core.rate_limit import TokenBucketLimiter
 from src.core.ws import ReconnectingWebSocket
 from src.optima_quant.context_service import BookSnapshot
+from src.optima_quant.market_data import Floats
 
 logger = logging.getLogger(__name__)
 
@@ -385,7 +386,7 @@ class PolymarketAdapter(BaseVenueAdapter):
 
     async def stream_entity_events(
         self, addresses: Callable[[], Collection[str]]
-    ) -> AsyncIterator[Fill]:
+    ) -> AsyncGenerator[Fill]:
         """Sondea /v2/trades por dirección: el WebSocket público no identifica a las cuentas.
 
         Cada vuelta relee los últimos minutos, así que entrega duplicados a propósito; la
@@ -489,6 +490,29 @@ class PolymarketAdapter(BaseVenueAdapter):
         )
         return merge_fills(parse_trade(row) for row in rows if row.get("token_id"))
 
+    async def fetch_hourly_volume(self, condition_id: str, now_ms_: int) -> Floats | None:
+        """Volumen en USD por hora completa o en curso, de la más antigua a la actual.
+
+        Solo cubre las horas que caben en una página; en mercados muy activos pueden ser pocas.
+        """
+        page = await self._call(
+            "data", "/v2/trades", params={"condition": condition_id, "limit": PAGE}
+        )
+        rows = page["data"]
+        if not rows:
+            return None
+        ages = [(now_ms_ // 1000 - int(r["timestamp"])) // 3600 for r in rows]
+        oldest = min(max(ages), 72)
+        if (page.get("pagination") or {}).get("has_more"):
+            oldest -= 1  # la hora más antigua está cortada por la paginación
+        if oldest < 1:
+            return None
+        totals = np.zeros(oldest + 1)
+        for age, row in zip(ages, rows, strict=True):
+            if 0 <= age <= oldest:
+                totals[oldest - age] += float(row["price"]) * float(row["size"])
+        return totals
+
     async def fetch_recent_large_trades(self, min_usd: float, max_rows: int) -> list[Fill]:
         rows = await self._pages(
             "/v2/trades",
@@ -497,7 +521,7 @@ class PolymarketAdapter(BaseVenueAdapter):
         )
         return merge_fills(parse_trade(row) for row in rows if row.get("token_id"))
 
-    async def stream_market_data(self, token_ids: Sequence[str]) -> AsyncIterator[dict[str, Any]]:
+    async def stream_market_data(self, token_ids: Sequence[str]) -> AsyncGenerator[dict[str, Any]]:
         """Canal público de mercado: book, price_change, last_trade_price, tick_size_change."""
 
         async def subscribe(ws: ClientConnection) -> None:

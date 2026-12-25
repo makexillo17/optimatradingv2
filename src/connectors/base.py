@@ -9,7 +9,7 @@ HyperliquidAdapter queda diferido a la Expansión Fase 2. Restricciones conocida
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import AsyncIterator, Callable, Collection, Sequence
+from collections.abc import AsyncGenerator, Callable, Collection, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -114,4 +114,4 @@ class BaseVenueAdapter(ABC):
     @abstractmethod
     def stream_entity_events(
         self, addresses: Callable[[], Collection[str]]
-    ) -> AsyncIterator[Fill]: ...
+    ) -> AsyncGenerator[Fill]: ...
