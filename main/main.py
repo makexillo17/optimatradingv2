@@ -1,17 +1,11 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+"""Punto de entrada histórico (`uvicorn main.main:app`). La aplicación vive en src/api."""
 
-app = FastAPI()
+from src.api.app import create_app
 
-# COLOCAR ESTO ANTES DE CUALQUIER RUTA O ROUTER
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["https://optimatradingv2-seven.vercel.app"],  # Origen exacto de tu imagen
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app = create_app()
+
 
 @app.get("/engine/status")
-async def get_status():
-    return {"status": "active", "engine": "Optima V2"}
+async def get_status() -> dict[str, str]:
+    """Contrato del frontend desplegado antes de /api/v1."""
+    return {"status": "active", "engine": "Optima V2", "mode": "paper"}

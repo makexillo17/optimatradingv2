@@ -1,0 +1,18 @@
+# Alternativa al Dockerfile en Easypanel. Ambas instalan exactamente uv.lock.
+[variables]
+NIXPACKS_PYTHON_VERSION = "3.13"
+UV_VERSION = "0.14.0"
+PYTHONUNBUFFERED = "1"
+
+[phases.setup]
+nixPkgs = ["python313"]
+
+[phases.install]
+cmds = [
+  "python -m venv /app/.venv",
+  "/app/.venv/bin/pip install --no-cache-dir uv==$UV_VERSION",
+  "/app/.venv/bin/uv sync --locked --no-default-groups --inexact",
+]
+
+[start]
+cmd = "/app/.venv/bin/uvicorn main.main:app --host 0.0.0.0 --port ${PORT:-8080} --no-access-log"

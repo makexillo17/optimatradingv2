@@ -259,3 +259,20 @@ El **CVD** debe construirse desde cero y requiere trades con lado agresor; las v
 - [x] `AUDIT_REPORT.md` con matriz de cuatro niveles y decisión por módulo.
 - [x] Cero líneas de lógica modificadas.
 - [ ] Autorización explícita del operador para iniciar la Fase 1.
+
+---
+
+## Seguimiento: Fase 1 (25-dic-2026)
+
+| Discrepancia | Resolución |
+|---|---|
+| Backtest con look-ahead y sin costos completos | Motor nuevo en `src/optima_quant/backtest_engine.py`: entrada en la vela siguiente, stop prioritario, comisión, slippage y funding |
+| Hurst R/S sesgado (0,571 en paseo aleatorio) | Función de estructura: 0,494 con H real 0,5 |
+| Dos APIs incompatibles y una rota | Una sola aplicación, `src/api/app.py`. `main/main.py` la expone con el mismo nombre desplegado |
+| Enrutamiento de órdenes reales vía ccxt | Archivado en `legacy/`, fuera de la imagen. `TRADING_MODE` solo admite `paper` |
+| Claves en archivos versionados | Valores vaciados. **El historial de Git todavía las contiene: hay que revocarlas** |
+| Dependencias sin bloqueo reproducible y con avisos de seguridad | `pyproject.toml` + `uv.lock` |
+| Sin migraciones | Alembic en `migrations/`; no toca la tabla `signals` anterior |
+| Tests rotos | Archivados en `legacy/tests`; suite nueva en `tests/` |
+
+El código anterior está en `legacy/` sin cambios de lógica, movido con `git mv`. El motivo de cada módulo está en `ABLATION_REPORT.md`.
