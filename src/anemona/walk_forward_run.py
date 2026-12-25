@@ -60,6 +60,7 @@ MAX_ROWS = 5_000
 TAPE_MIN_USD = 50.0
 TAPE_MAX_PAGES = 25
 REFERENCE_DAYS = 14
+MARKOUT_DAYS = 8
 
 
 class DiskCache:
@@ -209,12 +210,15 @@ class Loader:
             quick = score_episodes(episodes, {}, event_of)
             if quick.wilson_lb < PROMOTE_WILSON or quick.profit_factor < PROMOTE_PROFIT_FACTOR:
                 return False
-            series: dict[str, PriceSeries] = {}
+            spans: dict[str, tuple[int, int]] = {}
             for e in episodes:
                 low = e.opened_at_ms - REFERENCE_DAYS * DAY_MS
-                high = min(split, e.opened_at_ms + 8 * DAY_MS)
-                if e.market_symbol not in series:
-                    series[e.market_symbol] = await self.prices(e.market_symbol, low, high)
+                high = min(split, e.opened_at_ms + MARKOUT_DAYS * DAY_MS)
+                first, last = spans.get(e.market_symbol, (low, high))
+                spans[e.market_symbol] = (min(first, low), max(last, high))
+            loaded = await asyncio.gather(*(self.prices(t, *span) for t, span in spans.items()))
+            series = dict(zip(spans, loaded, strict=True))
+            for e in episodes:
                 e.markouts = compute_markouts(
                     e, series[e.market_symbol], self.markets.get(e.condition_id), split
                 )
