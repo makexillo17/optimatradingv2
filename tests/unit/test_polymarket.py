@@ -203,3 +203,34 @@ async def test_stream_survives_failures_and_reloads_addresses() -> None:
             break
     await api.aclose()
     assert received[0] == received[1]  # el solapamiento reentrega; el consumidor deduplica
+
+
+async def test_tape_reports_from_when_it_is_complete() -> None:
+    def route(request: httpx.Request) -> Any:
+        page = int(request.url.params.get("cursor", "0"))
+        rows = [trade((20 - 10 * page - i) * 60_000) for i in range(3)]
+        return {"data": rows, "pagination": {"has_more": page < 5, "next_cursor": str(page + 1)}}
+
+    api = adapter(route)
+    fills, covered = await api.fetch_tape("c1", T0 + 9 * 60_000, 50, 10)
+    assert covered == T0 + 9 * 60_000 and len(fills) == 6
+    fills, covered = await api.fetch_tape("c1", T0 - DAY, 50, 2)
+    # Se agotaron las páginas: solo está completa desde la última descargada.
+    assert covered == T0 + 8 * 60_000 + 1_000 - T0 % 1_000
+    await api.aclose()
+
+
+async def test_hourly_volume_drops_the_truncated_hour() -> None:
+    truncated = False
+
+    def route(_: httpx.Request) -> Any:
+        rows = [trade(-i * 3_600_000) for i in (0, 0, 1, 2)]
+        return {"data": rows, "pagination": {"has_more": truncated}}
+
+    api = adapter(route)
+    volume = await api.fetch_hourly_volume("c1", T0 + 1_000)
+    assert volume is not None and volume.tolist() == [100, 100, 200]
+    truncated = True
+    volume = await api.fetch_hourly_volume("c1", T0 + 1_000)
+    assert volume is not None and volume.tolist() == [100, 200]
+    await api.aclose()

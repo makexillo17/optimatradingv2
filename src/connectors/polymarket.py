@@ -512,6 +512,41 @@ class PolymarketAdapter(BaseVenueAdapter):
         )
         return merge_fills(parse_trade(row) for row in rows if row.get("token_id"))
 
+    async def fetch_tape(
+        self, condition_id: str, since_ms: int, min_usd: float, max_pages: int
+    ) -> tuple[list[Fill], int | None]:
+        """Ejecuciones taker, de la más reciente hacia atrás, y desde cuándo están completas.
+
+        El venue no filtra por fecha las operaciones de un mercado. Si se agota `max_pages`
+        antes de `since_ms`, la segunda salida es posterior a `since_ms`. None: sin operaciones.
+        """
+        rows: list[dict[str, Any]] = []
+        cursor: str | None = None
+        for _ in range(max_pages):
+            page = await self._call(
+                "data",
+                "/v2/trades",
+                params={
+                    "condition": condition_id,
+                    "filter_type": "CASH",
+                    "filter_amount": min_usd,
+                    "limit": PAGE,
+                    **({"cursor": cursor} if cursor else {}),
+                },
+            )
+            rows.extend(page["data"])
+            pagination = page.get("pagination") or {}
+            cursor = pagination.get("next_cursor")
+            if not pagination.get("has_more") or not cursor:
+                return [parse_trade(r) for r in rows if r.get("token_id")], since_ms
+            if int(rows[-1]["timestamp"]) * 1000 < since_ms:
+                return [parse_trade(r) for r in rows if r.get("token_id")], since_ms
+        if not rows:
+            return [], None
+        # El último segundo descargado puede estar cortado por la paginación.
+        covered = (int(rows[-1]["timestamp"]) + 1) * 1000
+        return [parse_trade(r) for r in rows if r.get("token_id")], covered
+
     async def fetch_hourly_volume(self, condition_id: str, now_ms_: int) -> Floats | None:
         """Volumen en USD por hora completa o en curso, de la más antigua a la actual.
 

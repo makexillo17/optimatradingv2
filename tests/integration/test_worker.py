@@ -180,6 +180,7 @@ async def test_late_chase_is_flagged_and_skips_the_expensive_model(db: Database)
     await rig.worker.handle(trade(price=0.85))
     [alert] = await rig.alerts()
     assert alert.optima_context["blocking_reasons"] == ["OVEREXTENDED_KALMAN"]
+    assert alert.risk_decision["authorized_usd"] == 0 and alert.severity == "notify"
     assert rig.provider.models == ["rapido"]
 
 
@@ -215,6 +216,19 @@ async def test_consensus_is_consolidated_without_adding_notional(db: Database) -
     assert sum(d["authorized_usd"] for d in decisions) == 1_000
     severities = [a.severity for a in await rig.alerts()]
     assert severities == ["notify", "notify", "log", "log", "notify"]
+
+
+async def test_blocked_entry_does_not_hide_a_later_valid_one(db: Database) -> None:
+    rig = Rig(db, jump=True)
+    await rig.track("0xa", "active")
+    await rig.worker.handle(trade(ago=9_000))
+    await rig.worker.handle(trade(ago=8_000))
+    rig.jump = False
+    await rig.worker.handle(trade(ago=7_000))
+    alerts = await rig.alerts()
+    assert [a.risk_decision["conviction"] for a in alerts] == ["blocked", "blocked", "single"]
+    assert [a.severity for a in alerts] == ["notify", "log", "notify"]
+    assert [a.risk_decision["authorized_usd"] for a in alerts] == [0, 0, 1_000]
 
 
 async def add_oos_losses(db: Database, entity: TrackedEntity, count: int, pnl: float) -> None:

@@ -4,18 +4,26 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from sqlalchemy import select
 
+from src.core.clock import utc_now
 from src.core.connector_status import ConnectorState, connector_registry
 from src.core.db import Database
 from src.core.logging import log_event
+from src.core.models import ServiceHeartbeat
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["salud"])
 DB_TIMEOUT_SECONDS = 3.0
+
+
+# El worker late cada 30 s; el cron, al terminar cada lote (cada 6-12 h).
+MAX_BEAT_AGE = {"anemona-worker": timedelta(minutes=3), "anemona-cron": timedelta(hours=25)}
 
 
 class Health(BaseModel):
@@ -26,6 +34,18 @@ class Readiness(BaseModel):
     status: Literal["ready", "degraded", "not_ready"]
     database: Literal["ok", "error", "not_configured"]
     connectors: dict[str, ConnectorState]
+    services: dict[str, Literal["ok", "stale", "unknown"]] = Field(default_factory=dict)
+
+
+async def _services(db: Database) -> dict[str, Literal["ok", "stale", "unknown"]]:
+    async with db.sessions() as session:
+        rows = await session.scalars(select(ServiceHeartbeat))
+        beats = {row.service: row.beat_at for row in rows}
+    now = utc_now()
+    return {
+        name: "unknown" if name not in beats else "ok" if now - beats[name] <= age else "stale"
+        for name, age in MAX_BEAT_AGE.items()
+    }
 
 
 @router.get("/health")
@@ -49,7 +69,17 @@ async def ready(request: Request, response: Response) -> Readiness:
     if database != "ok":
         response.status_code = 503
         return Readiness(status="not_ready", database=database, connectors=connectors)
-    down = any(state == "down" for state in connectors.values())
+    services: dict[str, Literal["ok", "stale", "unknown"]] = {}
+    if db is not None:
+        try:
+            services = await asyncio.wait_for(_services(db), timeout=DB_TIMEOUT_SECONDS)
+        except Exception as exc:  # p. ej. migraciones pendientes: informa, no tumba la API
+            services = dict.fromkeys(MAX_BEAT_AGE, "unknown")
+            log_event(logger, "services_unknown", level=logging.ERROR, error=type(exc).__name__)
+    down = "down" in connectors.values() or "stale" in services.values()
     return Readiness(
-        status="degraded" if down else "ready", database=database, connectors=connectors
+        status="degraded" if down else "ready",
+        database=database,
+        connectors=connectors,
+        services=services,
     )

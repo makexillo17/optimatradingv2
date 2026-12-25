@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 from src.api.app import create_app
 from src.core.connector_status import connector_registry
@@ -54,3 +55,19 @@ def test_cors_allows_only_configured_origin() -> None:
         bad = client.get("/health", headers={"origin": "https://otro.test"})
     assert good.headers["access-control-allow-origin"] == "https://ok.test"
     assert "access-control-allow-origin" not in bad.headers
+
+
+def test_websocket_rejects_foreign_origin_and_missing_database() -> None:
+    with app_client(cors_origins="https://ok.test") as client:
+        for origin, code in {"https://otro.test": 1008, "https://ok.test": 1013}.items():
+            with (
+                pytest.raises(WebSocketDisconnect) as error,
+                client.websocket_connect("/ws/alerts", headers={"origin": origin}),
+            ):
+                pass
+            assert error.value.code == code
+
+
+def test_data_endpoints_without_database_are_503() -> None:
+    with app_client() as client:
+        assert client.get("/api/v1/entities").status_code == 503

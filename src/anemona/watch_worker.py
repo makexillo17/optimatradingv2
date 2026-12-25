@@ -349,7 +349,9 @@ class WatchWorker:
             and fill.timestamp_ms > entity.promoted_at_ms,
         }
         async with self._db.sessions.begin() as session:
-            decision = await self._decide(session, signal_, opening)
+            decision = await self._decide(
+                session, signal_, opening, context.environment_allows_entry
+            )
             notify = entity.status == "active" and decision["notify"]
             await repo.save_fills(session, [fill])
             inserted = await session.execute(
@@ -442,7 +444,7 @@ class WatchWorker:
         return result.model_dump(mode="json")
 
     async def _decide(
-        self, session: AsyncSession, item: PaperSignal, opening: bool
+        self, session: AsyncSession, item: PaperSignal, opening: bool, allowed: bool
     ) -> dict[str, Any]:
         """Consolida con las alertas recientes de la misma tesis sin sumar su nocional."""
         governor = self._state.governor
@@ -458,7 +460,10 @@ class WatchWorker:
             return {**base, "conviction": "exit", "authorized_usd": 0.0, "notify": True}
         rows = await session.execute(
             select(
-                WatchAlert.risk_decision, WatchAlert.detected_at, WatchAlert.market_symbol
+                WatchAlert.risk_decision,
+                WatchAlert.detected_at,
+                WatchAlert.market_symbol,
+                WatchAlert.optima_context["environment_allows_entry"].as_boolean(),
             ).where(
                 WatchAlert.detected_at >= utc_now() - CONSENSUS_WINDOW,
                 WatchAlert.risk_decision["correlation_key"].astext == item.correlation_key,
@@ -478,12 +483,16 @@ class WatchWorker:
                 ),
                 float(d["authorized_usd"]),
             )
-            for d, at, symbol in rows
+            for d, at, symbol, entry_allowed in rows
+            if entry_allowed or not allowed
         ]
         if base["state"] == "paused":
             return {**base, "conviction": "paused", "authorized_usd": 0.0, "notify": False}
         # El consenso exige la misma tesis; el nocional se comparte entre todo el evento.
         related = [s for s, _ in earlier if s.outcome == item.outcome]
+        if not allowed:
+            # Con el entorno en contra no se simula entrada; solo se avisa la primera vez.
+            return {**base, "conviction": "blocked", "authorized_usd": 0.0, "notify": not related}
         [alert] = governor.consolidate(
             [*related, item], window_ms=int(CONSENSUS_WINDOW.total_seconds() * 1000) + 60_000
         )

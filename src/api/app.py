@@ -12,6 +12,9 @@ from uuid import uuid4
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from src.api.alerts_ws import AlertHub
+from src.api.alerts_ws import router as alerts_ws_router
+from src.api.anemona import router as anemona_router
 from src.api.health import router as health_router
 from src.core.db import Database
 from src.core.logging import configure_logging, correlation_id, log_event
@@ -28,10 +31,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.db = Database(config) if config.database_url else None
+        app.state.alert_hub = AlertHub(app.state.db) if app.state.db is not None else None
         log_event(logger, "api_started", env=config.app_env, database=app.state.db is not None)
         try:
             yield
         finally:
+            if app.state.alert_hub is not None:
+                await app.state.alert_hub.close()
             if app.state.db is not None:
                 await app.state.db.dispose()
             log_event(logger, "api_stopped")
@@ -73,4 +79,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(health_router)
     app.include_router(health_router, prefix="/api/v1")
+    app.include_router(anemona_router)
+    app.include_router(alerts_ws_router)
     return app

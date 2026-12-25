@@ -30,5 +30,22 @@ services:
       migrate: { condition: service_completed_successfully }
     restart: unless-stopped
 
+  anemona-worker:
+    <<: *app
+    command: python -m src.anemona.watch_worker
+    env_file: &secrets [{ path: .env, required: false }]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  anemona-cron:
+    <<: *app
+    command: python -m src.anemona.batch --every-hours 6
+    env_file: *secrets
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
 volumes:
   pg_data:
