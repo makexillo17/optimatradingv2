@@ -17,6 +17,10 @@ def _pct(value: float | None, digits: int = 2) -> str:
     return "n/d" if value is None else f"{value * 100:+.{digits}f} %"
 
 
+def _share(value: float | None) -> str:
+    return "n/d" if value is None else f"{value * 100:.0f} %"
+
+
 def _interval(value: Any) -> str:
     return "n/d" if value is None else f"[{value[0] * 100:+.1f}; {value[1] * 100:+.1f}] %"
 
@@ -87,8 +91,8 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         "## Filtro de contexto",
         "",
-        f"- Operaciones bloqueadas: {outcome['blocked']} ({_pct(outcome['blocked_share'], 1)}).",
-        f"- Evitadas con éxito (habrían perdido): {_pct(outcome['avoided_losers_share'], 1)}.",
+        f"- Operaciones bloqueadas: {outcome['blocked']} ({_share(outcome['blocked_share'])}).",
+        f"- Evitadas con éxito (habrían perdido): {_share(outcome['avoided_losers_share'])}.",
         f"- Expectativa de las bloqueadas: {_pct(outcome['blocked_expectancy'])}; de las "
         f"permitidas: {_pct(outcome['allowed_expectancy'])}.",
         f"- Motivos: {report['blocking_reasons'] or 'ninguno'}.",

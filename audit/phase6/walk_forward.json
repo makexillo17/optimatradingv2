@@ -1,0 +1,378 @@
+{
+  "generated_at": "2026-12-25T19:39:15.958000+00:00",
+  "as_of": "2026-12-25T00:00:00+00:00",
+  "venue": "polymarket",
+  "folds": [
+    {
+      "fold": 0,
+      "discovery_start": "2026-05-15T00:00:00+00:00",
+      "split": "2026-08-13T00:00:00+00:00",
+      "oos_end": "2026-09-12T00:00:00+00:00"
+    },
+    {
+      "fold": 1,
+      "discovery_start": "2026-06-14T00:00:00+00:00",
+      "split": "2026-09-12T00:00:00+00:00",
+      "oos_end": "2026-10-12T00:00:00+00:00"
+    },
+    {
+      "fold": 2,
+      "discovery_start": "2026-07-14T00:00:00+00:00",
+      "split": "2026-10-12T00:00:00+00:00",
+      "oos_end": "2026-11-11T00:00:00+00:00"
+    },
+    {
+      "fold": 3,
+      "discovery_start": "2026-08-13T00:00:00+00:00",
+      "split": "2026-11-11T00:00:00+00:00",
+      "oos_end": "2026-12-11T00:00:00+00:00"
+    }
+  ],
+  "parameters": {
+    "markets_per_fold": 150,
+    "accounts_per_fold": 500,
+    "oos_days": 30,
+    "latencies_s": [
+      60,
+      180,
+      300
+    ],
+    "primary_latency_s": 180,
+    "max_wait_hours": 1.0,
+    "tape_min_usd": 50.0,
+    "seed": 20261225
+  },
+  "selection": [
+    {
+      "fold": 0,
+      "sampled": 500,
+      "eligible": 291,
+      "selected": 10,
+      "signals": 61,
+      "control_signals": 43
+    },
+    {
+      "fold": 1,
+      "sampled": 500,
+      "eligible": 292,
+      "selected": 4,
+      "signals": 49,
+      "control_signals": 28
+    },
+    {
+      "fold": 2,
+      "sampled": 500,
+      "eligible": 266,
+      "selected": 6,
+      "signals": 233,
+      "control_signals": 106
+    },
+    {
+      "fold": 3,
+      "sampled": 500,
+      "eligible": 249,
+      "selected": 15,
+      "signals": 644,
+      "control_signals": 110
+    }
+  ],
+  "download_errors": {},
+  "capital_usd": 15800.0,
+  "stake_usd": 100.0,
+  "primary_latency_s": 180,
+  "signals": 987,
+  "signals_with_tape": 987,
+  "control_signals": 287,
+  "control_signals_with_tape": 286,
+  "strategies": {
+    "A": {
+      "trades": 987,
+      "events": 637,
+      "sharpe": 1.6595994150474092,
+      "sortino": 13.838297885874603,
+      "max_drawdown": 0.10393320602973519,
+      "profit_factor": 1.5973527174847095,
+      "expectancy": 0.11568209235771089,
+      "expectancy_ci95": [
+        -0.011460881933614303,
+        0.3457213893806295
+      ],
+      "win_rate": 0.7335359675785208,
+      "total_return": 0.7226469946649408,
+      "fees_usd": 0.0,
+      "estimated_price_share": 0.0,
+      "marked_share": 0.11854103343465046
+    },
+    "B@60s": {
+      "trades": 983,
+      "events": 636,
+      "sharpe": -1.2995205987696647,
+      "sortino": -1.745384080427451,
+      "max_drawdown": 0.19840008538876408,
+      "profit_factor": 0.9146689630398827,
+      "expectancy": -0.017956870023398932,
+      "expectancy_ci95": [
+        -0.054740337425651237,
+        0.01821540740429826
+      ],
+      "win_rate": 0.6398779247202442,
+      "total_return": -0.11171900780380474,
+      "fees_usd": 1396.894698610807,
+      "estimated_price_share": 0.3387589013224822,
+      "marked_share": 0.11698880976602238
+    },
+    "C@60s": {
+      "trades": 434,
+      "events": 298,
+      "sharpe": 1.8048713670458914,
+      "sortino": 3.0887500679112185,
+      "max_drawdown": 0.08325579067588838,
+      "profit_factor": 1.1836583846194597,
+      "expectancy": 0.03598871048628845,
+      "expectancy_ci95": [
+        -0.024286172097726686,
+        0.09363161313356308
+      ],
+      "win_rate": 0.6589861751152074,
+      "total_return": 0.09885506551296955,
+      "fees_usd": 642.1880684450476,
+      "estimated_price_share": 0.2488479262672811,
+      "marked_share": 0.1152073732718894
+    },
+    "D@60s": {
+      "trades": 423,
+      "events": 298,
+      "sharpe": 2.3243737738097128,
+      "sortino": 4.126726495127345,
+      "max_drawdown": 0.05848106634126918,
+      "profit_factor": 1.23989422255138,
+      "expectancy": 0.04410278503781808,
+      "expectancy_ci95": [
+        -0.013694420322485211,
+        0.1045441695018075
+      ],
+      "win_rate": 0.6666666666666666,
+      "total_return": 0.11065659797331974,
+      "fees_usd": 560.6293834835095,
+      "estimated_price_share": 0.2553191489361702,
+      "marked_share": 0.1182033096926714
+    },
+    "B@180s": {
+      "trades": 983,
+      "events": 636,
+      "sharpe": -0.7240576431788109,
+      "sortino": -1.0154645618109936,
+      "max_drawdown": 0.19926861316094857,
+      "profit_factor": 0.9469567875867344,
+      "expectancy": -0.011027576717046383,
+      "expectancy_ci95": [
+        -0.0496500362358705,
+        0.02739423386174569
+      ],
+      "win_rate": 0.6388606307222787,
+      "total_return": -0.06860827792947213,
+      "fees_usd": 1399.093284291279,
+      "estimated_price_share": 0.35910478128179046,
+      "marked_share": 0.11698880976602238
+    },
+    "C@180s": {
+      "trades": 424,
+      "events": 297,
+      "sharpe": 1.420213114322458,
+      "sortino": 2.450123928085278,
+      "max_drawdown": 0.05367792078957544,
+      "profit_factor": 1.1385327252819408,
+      "expectancy": 0.027068329124563983,
+      "expectancy_ci95": [
+        -0.03167352781582934,
+        0.0839290708077836
+      ],
+      "win_rate": 0.6533018867924528,
+      "total_return": 0.07263906043553878,
+      "fees_usd": 603.2453440227567,
+      "estimated_price_share": 0.2688679245283019,
+      "marked_share": 0.11084905660377359
+    },
+    "D@180s": {
+      "trades": 413,
+      "events": 297,
+      "sharpe": 1.8357057248023765,
+      "sortino": 3.320836212585395,
+      "max_drawdown": 0.05051225585855562,
+      "profit_factor": 1.1842523191285597,
+      "expectancy": 0.03796126198816847,
+      "expectancy_ci95": [
+        -0.019692012014377036,
+        0.0961355514974131
+      ],
+      "win_rate": 0.6658595641646489,
+      "total_return": 0.08826084288607612,
+      "fees_usd": 556.0792549729891,
+      "estimated_price_share": 0.27602905569007263,
+      "marked_share": 0.11380145278450363
+    },
+    "B@300s": {
+      "trades": 983,
+      "events": 636,
+      "sharpe": -0.7345704396340867,
+      "sortino": -1.0076439488939977,
+      "max_drawdown": 0.2344709844616677,
+      "profit_factor": 0.9450260084938307,
+      "expectancy": -0.011543387185690533,
+      "expectancy_ci95": [
+        -0.05100631553156857,
+        0.027506688576786797
+      ],
+      "win_rate": 0.6307222787385555,
+      "total_return": -0.07181740255401137,
+      "fees_usd": 1383.6888391083285,
+      "estimated_price_share": 0.37741607324516785,
+      "marked_share": 0.11698880976602238
+    },
+    "C@300s": {
+      "trades": 420,
+      "events": 295,
+      "sharpe": 1.0909064273183466,
+      "sortino": 1.8968747327282116,
+      "max_drawdown": 0.06634576659881543,
+      "profit_factor": 1.108421468435623,
+      "expectancy": 0.02136805345663542,
+      "expectancy_ci95": [
+        -0.038816638421430016,
+        0.0763278536009213
+      ],
+      "win_rate": 0.6452380952380953,
+      "total_return": 0.05680115475814478,
+      "fees_usd": 590.5863410702932,
+      "estimated_price_share": 0.28095238095238095,
+      "marked_share": 0.11428571428571428
+    },
+    "D@300s": {
+      "trades": 412,
+      "events": 295,
+      "sharpe": 1.1708101865859109,
+      "sortino": 2.0128748450839744,
+      "max_drawdown": 0.05511090117485887,
+      "profit_factor": 1.1191583472306608,
+      "expectancy": 0.024198678600594985,
+      "expectancy_ci95": [
+        -0.03640875772732268,
+        0.08141993174910603
+      ],
+      "win_rate": 0.6504854368932039,
+      "total_return": 0.056574807500690216,
+      "fees_usd": 527.4756356697402,
+      "estimated_price_share": 0.28640776699029125,
+      "marked_share": 0.11650485436893204
+    },
+    "control_B@180s": {
+      "trades": 286,
+      "events": 220,
+      "sharpe": -4.121133196786828,
+      "sortino": -4.601690595699313,
+      "max_drawdown": 0.31941673137626075,
+      "profit_factor": 0.6048422655892425,
+      "expectancy": -0.16959653690605622,
+      "expectancy_ci95": [
+        -0.2675759844396998,
+        -0.07174152427214382
+      ],
+      "win_rate": 0.5034965034965035,
+      "total_return": -0.30699119971602584,
+      "fees_usd": 556.7175922288014,
+      "estimated_price_share": 0.1258741258741259,
+      "marked_share": 0.08741258741258741
+    }
+  },
+  "context_filter": {
+    "blocked": 559,
+    "blocked_share": 0.5686673448626653,
+    "avoided_losers_share": 0.37209302325581395,
+    "blocked_expectancy": -0.039923219072758004,
+    "allowed_expectancy": 0.027068329124563983
+  },
+  "blocking_reasons": {
+    "LOW_LIQUIDITY": 283,
+    "OVEREXTENDED_KALMAN": 185,
+    "HIGH_SPREAD": 197
+  },
+  "per_fold": [
+    {
+      "fold": 0,
+      "split_ms": 1786579200000,
+      "B": {
+        "trades": 61,
+        "expectancy": -0.195365926088571,
+        "pnl_usd": -1191.7321491402827
+      },
+      "C": {
+        "trades": 31,
+        "expectancy": -0.11347093132082058,
+        "pnl_usd": -351.7598870945438
+      },
+      "D": {
+        "trades": 31,
+        "expectancy": -0.11347093132082055,
+        "pnl_usd": -351.7598870945438
+      }
+    },
+    {
+      "fold": 1,
+      "split_ms": 1789171200000,
+      "B": {
+        "trades": 47,
+        "expectancy": 0.059903578337635856,
+        "pnl_usd": 281.5468181868885
+      },
+      "C": {
+        "trades": 20,
+        "expectancy": 0.03852353935355819,
+        "pnl_usd": 77.04707870711637
+      },
+      "D": {
+        "trades": 18,
+        "expectancy": 0.04295752927675598,
+        "pnl_usd": 77.32355269816077
+      }
+    },
+    {
+      "fold": 2,
+      "split_ms": 1791763200000,
+      "B": {
+        "trades": 233,
+        "expectancy": 0.036955975230268494,
+        "pnl_usd": 861.0742228652557
+      },
+      "C": {
+        "trades": 136,
+        "expectancy": 0.09960363121174012,
+        "pnl_usd": 1354.6093844796658
+      },
+      "D": {
+        "trades": 135,
+        "expectancy": 0.10050134892067303,
+        "pnl_usd": 1356.768210429086
+      }
+    },
+    {
+      "fold": 3,
+      "split_ms": 1794355200000,
+      "B": {
+        "trades": 642,
+        "expectancy": -0.016119932760086005,
+        "pnl_usd": -1034.8996831975214
+      },
+      "C": {
+        "trades": 237,
+        "expectancy": 0.00286078391515926,
+        "pnl_usd": 67.80057878927434
+      },
+      "D": {
+        "trades": 229,
+        "expectancy": 0.021199486640989303,
+        "pnl_usd": 312.1894415672999
+      }
+    }
+  ],
+  "verdict": "NO CONCLUYENTE: Sharpe neto 1.84, pero el intervalo de la expectativa incluye el cero."
+}
