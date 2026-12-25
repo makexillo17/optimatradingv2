@@ -38,6 +38,7 @@ CACHE_TTL_SECONDS = 15 * 60
 MAX_TOKENS: dict[Tier, int] = {"fast": 2_000, "reasoning": 6_000}
 MAX_HEADLINES = 10
 MAX_TEXT = 300
+MAX_RULES = 3_000
 
 
 @dataclass(frozen=True)
@@ -88,6 +89,7 @@ def _bounded(event: AIAuditInput) -> AIAuditInput:
     return event.model_copy(
         update={
             "market_symbol": event.market_symbol[:MAX_TEXT],
+            "resolution_rules": event.resolution_rules[:MAX_RULES],
             "recent_headlines": [h[:MAX_TEXT] for h in event.recent_headlines[:MAX_HEADLINES]],
         }
     )

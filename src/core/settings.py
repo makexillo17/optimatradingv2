@@ -42,6 +42,20 @@ class Settings(BaseSettings):
     ai_reasoning_input_usd_per_mtok: float = Field(default=0.0, ge=0)
     ai_reasoning_output_usd_per_mtok: float = Field(default=0.0, ge=0)
 
+    anemona_discovery_min_usd: float = Field(default=2_000.0, ge=50)
+    anemona_max_new_candidates: int = Field(default=40, ge=0)
+    anemona_max_entities_per_run: int = Field(default=400, ge=1)
+    anemona_ignored_addresses: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    anemona_poll_seconds: float = Field(default=15.0, ge=5)
+    anemona_reload_seconds: float = Field(default=300.0, gt=0)
+    anemona_cohort_capital_usd: float = Field(default=10_000.0, gt=0)
+
+    # Canales opcionales de alerta. Las URLs y el token son secretos.
+    telegram_bot_token: SecretStr | None = None
+    telegram_chat_id: str | None = None
+    discord_webhook_url: SecretStr | None = None
+    alert_webhook_url: SecretStr | None = None
+
     @model_validator(mode="after")
     def _models_need_prices(self) -> Self:
         """Sin tarifas el gasto estimado sería cero y el límite diario no actuaría."""
@@ -58,6 +72,13 @@ class Settings(BaseSettings):
             if model and not all(prices):
                 raise ValueError("cada AI_MODEL_* necesita sus tarifas *_USD_PER_MTOK")
         return self
+
+    @field_validator("anemona_ignored_addresses", mode="before")
+    @classmethod
+    def _split_addresses(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [item.strip().lower() for item in value.split(",") if item.strip()]
+        return value
 
     @field_validator("cors_origins", mode="before")
     @classmethod

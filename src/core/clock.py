@@ -20,3 +20,7 @@ def to_ms(value: datetime) -> int:
 
 def from_ms(value: int) -> datetime:
     return datetime.fromtimestamp(value / 1000, tz=UTC)
+
+
+def now_ms() -> int:
+    return to_ms(utc_now())

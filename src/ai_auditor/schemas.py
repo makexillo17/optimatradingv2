@@ -15,6 +15,7 @@ class AIAuditInput(BaseModel):
     optima_regime: str
     kalman_deviation_zscore: float
     recent_headlines: list[str] = Field(default_factory=list)
+    resolution_rules: str = ""
 
 
 class AIAuditContextResponse(BaseModel):
