@@ -1,43 +1,32 @@
 <script lang="ts">
+	import { panel } from '$lib/state/anemona.svelte';
 	import StatusOrbit from './StatusOrbit.svelte';
-	import IgnitionSwitch from './IgnitionSwitch.svelte';
 
-	type SystemStatus = 'IDLE' | 'RUNNING' | 'ERROR' | 'RECONNECTING';
-
-	interface HeaderProps {
-		systemStatus?: SystemStatus;
-		onIgnition?: () => Promise<void> | void;
-	}
-
-	let {
-		systemStatus = 'IDLE',
-		onIgnition = () => {}
-	}: HeaderProps = $props();
+	const ORBIT = {
+		connected: ['RUNNING', 'EN VIVO'],
+		connecting: ['IDLE', 'CONECTANDO'],
+		reconnecting: ['RECONNECTING', 'REINTENTANDO'],
+		offline: ['IDLE', 'SIN CONEXIÓN']
+	} as const;
+	let orbit = $derived(ORBIT[panel.connection]);
 </script>
 
 <header
-	class="col-span-full flex items-center justify-between gap-6 rounded-[var(--radius-card)] border border-[var(--color-null-border)] bg-[var(--color-null-surface)] px-5 py-4"
-	id="header-main"
+	class="col-span-full flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--color-null-border)] bg-[var(--color-null-surface)] px-5 py-4"
 >
-	<!-- Left: Branding + Status -->
-	<div class="flex shrink-0 items-center gap-4">
+	<div class="flex items-center gap-4">
 		<div class="flex flex-col">
-			<h1
-				class="font-data text-lg font-bold tracking-[0.3em] text-[var(--color-null-text)]"
-				style="animation: flicker 8s ease-in-out infinite;"
-			>
-				𝔑𝔘𝔏𝔏
-			</h1>
-			<span class="text-[9px] font-medium uppercase tracking-[0.25em] text-[var(--color-null-text-ghost)]">
-				OPTIMA TRADING V2
+			<h1 class="font-data text-lg font-bold tracking-[0.3em]" aria-label="NULL">𝔑𝔘𝔏𝔏</h1>
+			<span class="text-[10px] uppercase tracking-[0.2em] text-[var(--color-null-text-dim)]">
+				Anémona · Polymarket
 			</span>
 		</div>
 		<div class="mx-2 h-8 w-px bg-[var(--color-null-border)]"></div>
-		<StatusOrbit status={systemStatus} />
+		<StatusOrbit status={orbit[0]} label={orbit[1]} />
 	</div>
-
-	<!-- Right: Ignition Switch -->
-	<div class="w-full max-w-xs">
-		<IgnitionSwitch onToggle={onIgnition} />
-	</div>
+	<span
+		class="rounded-[var(--radius-button)] border border-[var(--color-null-accent)]/40 px-3 py-1.5 text-xs text-[var(--color-null-accent)]"
+	>
+		Simulación: sin órdenes reales
+	</span>
 </header>

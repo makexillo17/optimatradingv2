@@ -1,48 +1,51 @@
-version: "3.8"
-
+# Entorno local. En producción cada servicio se declara en Easypanel (ver DEPLOYMENT.md).
 services:
-  analysis-api:
-    build: 
-      context: .
-      dockerfile: Dockerfile
-    container_name: optimatrading-analysis
-    command: uvicorn main.main:app --host 0.0.0.0 --port 8080
-    ports:
-      - "8080:8080"
-    volumes:
-      - app_data:/app/data
-      - .env:/app/.env
+  postgres:
+    image: postgres:16-alpine
     environment:
-      - REDIS_URL=redis://redis:6379/0
+      POSTGRES_USER: optima
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      POSTGRES_DB: optima
+    volumes: [pg_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U optima"]
+      interval: 5s
+      retries: 10
+
+  migrate: &app
+    build: .
+    command: alembic upgrade head
+    environment: &env
+      APP_ENV: local
+      DATABASE_URL: postgresql://optima:${POSTGRES_PASSWORD}@postgres:5432/optima
+      CORS_ORIGINS: http://localhost:5173
     depends_on:
-      - redis
+      postgres: { condition: service_healthy }
+
+  optima-api:
+    <<: *app
+    command: uvicorn main.main:app --host 0.0.0.0 --port 8080 --no-access-log
+    ports: ["8080:8080"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
     restart: unless-stopped
 
-  execution-api:
-    build: 
-      context: .
-      dockerfile: Dockerfile
-    container_name: optimatrading-execution
-    command: uvicorn optimatrading.api.routes:app --host 0.0.0.0 --port 8081
-    ports:
-      - "8081:8081"
-    volumes:
-      - app_data:/app/data
-      - .env:/app/.env
-    environment:
-      - REDIS_URL=redis://redis:6379/0
+  anemona-worker:
+    <<: *app
+    command: python -m src.anemona.watch_worker
+    env_file: &secrets [{ path: .env, required: false }]
     depends_on:
-      - redis
+      migrate: { condition: service_completed_successfully }
+    stop_grace_period: 30s
     restart: unless-stopped
 
-  redis:
-    image: redis:7-alpine
-    container_name: optimatrading-redis
-    command: redis-server --appendonly yes
-    volumes:
-      - redis_data:/data
+  anemona-cron:
+    <<: *app
+    command: python -m src.anemona.batch --every-hours 6
+    env_file: *secrets
+    depends_on:
+      migrate: { condition: service_completed_successfully }
     restart: unless-stopped
 
 volumes:
-  redis_data:
-  app_data:
+  pg_data:
